@@ -1,0 +1,9 @@
+bin/
+obj/
+.vs/
+.vscode/
+*.user
+*.suo
+.packages/
+deck-config.json
+appsettings.Development.json

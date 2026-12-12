@@ -1,0 +1,392 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#0b101b" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <title>TabDeck • Galaxy Tab Control</title>
+  <link rel="manifest" href="/manifest.json" />
+  <link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png" />
+  <link rel="apple-touch-icon" sizes="192x192" href="/icon-192.png" />
+  <link rel="icon" type="image/svg+xml" href="/icon.svg" />
+  <link rel="stylesheet" href="/css/app.css" />
+</head>
+<body>
+  <div id="app" class="app-shell">
+    <!-- Persistent Left Control Rail -->
+    <aside class="control-rail">
+      <div class="brand-row">
+        <div class="brand">
+          <img src="/icon.svg" alt="TabDeck" class="brand-logo" />
+          <div>
+            <div class="brand-title">TabDeck</div>
+            <div id="pc-name" class="brand-sub">Conectando...</div>
+          </div>
+        </div>
+        <span id="conn-badge" class="conn-badge offline">Offline</span>
+      </div>
+
+      <!-- Navigation -->
+      <nav class="nav-tabs" aria-label="Navegação principal">
+        <button class="nav-btn active" data-view="deck"><i data-lucide="layout-grid"></i> <span>Deck</span></button>
+        <button class="nav-btn" data-view="usage"><i data-lucide="bar-chart-3"></i> <span>Claude &amp; Gemini</span></button>
+        <button class="nav-btn" data-view="editor"><i data-lucide="sliders-horizontal"></i> <span>Editor</span></button>
+        <button class="nav-btn" data-view="connect"><i data-lucide="wifi"></i> <span>Conexão</span></button>
+      </nav>
+
+      <!-- Master Volume & Media -->
+      <section class="rail-card audio-card">
+        <div class="rail-card-header">
+          <span class="icon-label"><i data-lucide="volume-2"></i> Volume Windows</span>
+          <strong id="vol-value">0%</strong>
+        </div>
+        <div class="volume-row">
+          <button id="btn-mute" class="icon-pill" title="Mudo"><i data-lucide="volume-2"></i></button>
+          <input id="vol-slider" type="range" min="0" max="100" value="0" class="vol-slider" />
+        </div>
+        <div class="media-row">
+          <button class="media-btn" data-media="voldown" title="Vol -5%"><i data-lucide="volume-1"></i><span>-</span></button>
+          <button class="media-btn" data-media="prev" title="Anterior"><i data-lucide="skip-back"></i></button>
+          <button class="media-btn primary" data-media="playpause" title="Play / Pause"><i data-lucide="play"></i></button>
+          <button class="media-btn" data-media="next" title="Próxima"><i data-lucide="skip-forward"></i></button>
+          <button class="media-btn" data-media="volup" title="Vol +5%"><i data-lucide="volume-2"></i><span>+</span></button>
+        </div>
+      </section>
+
+      <!-- PC Telemetry Mini Gauges -->
+      <section class="rail-card telemetry-card">
+        <div class="rail-card-header">
+          <span class="icon-label"><i data-lucide="cpu"></i> Telemetria PC</span>
+          <span id="pc-uptime" class="muted-xs">--</span>
+        </div>
+        <div class="gauge-item">
+          <div class="gauge-label"><span>CPU</span><strong id="cpu-val">0%</strong></div>
+          <div class="gauge-track"><div id="cpu-bar" class="gauge-fill cpu"></div></div>
+        </div>
+        <div class="gauge-item">
+          <div class="gauge-label"><span>RAM</span><strong id="ram-val">0 / 0 GB</strong></div>
+          <div class="gauge-track"><div id="ram-bar" class="gauge-fill ram"></div></div>
+        </div>
+        <div class="gauge-item">
+          <div class="gauge-label"><span>Disco C:</span><strong id="disk-val">0%</strong></div>
+          <div class="gauge-track"><div id="disk-bar" class="gauge-fill disk"></div></div>
+        </div>
+        <div class="active-win" title="Janela em foco no Windows">
+          <span class="muted-xs">Em foco:</span>
+          <span id="active-window" class="active-win-text">—</span>
+        </div>
+      </section>
+
+      <div class="rail-footer">
+        <button id="btn-install-pwa" class="accent-btn hidden"><i data-lucide="download"></i> Instalar App</button>
+        <button id="btn-fullscreen" class="ghost-btn"><i data-lucide="maximize"></i> Tela Cheia</button>
+      </div>
+    </aside>
+
+    <!-- Main Workspace -->
+    <main class="workspace">
+      <!-- VIEW 1: DECK -->
+      <section id="view-deck" class="view active">
+        <header class="view-header">
+          <div id="page-tabs" class="page-tabs"></div>
+          <div class="header-actions">
+            <div id="mini-ai-pills" class="mini-ai-pills">
+              <span class="ai-pill claude"><i data-lucide="bot"></i> Claude Hoje: <strong id="pill-claude-today">0</strong></span>
+              <span class="ai-pill gemini"><i data-lucide="sparkles"></i> Gemini Hoje: <strong id="pill-gemini-today">0</strong></span>
+            </div>
+          </div>
+        </header>
+        <div id="deck-grid" class="deck-grid"></div>
+      </section>
+
+      <!-- VIEW 2: CLAUDE & GEMINI DASHBOARD -->
+      <section id="view-usage" class="view">
+        <header class="view-header">
+          <div>
+            <h2>Dashboard de Uso • Claude &amp; Gemini</h2>
+            <p id="usage-updated" class="muted-sm">Lendo logs locais...</p>
+          </div>
+          <div class="header-actions">
+            <button id="btn-refresh-usage" class="accent-btn"><i data-lucide="refresh-cw"></i> Atualizar Agora</button>
+          </div>
+        </header>
+
+        <div class="usage-cards-grid">
+          <!-- Claude Card -->
+          <article class="usage-card claude-card">
+            <div class="usage-card-top">
+              <div class="provider-badge claude"><i data-lucide="bot"></i> Claude Code</div>
+              <span id="claude-cost" class="cost-badge">~$0.00 est.</span>
+            </div>
+            <div class="stat-trio">
+              <div class="stat-box">
+                <span class="stat-lbl">Hoje</span>
+                <strong id="claude-today-tok" class="stat-num">0</strong>
+                <small id="claude-today-msg" class="muted-xs">0 msgs</small>
+              </div>
+              <div class="stat-box">
+                <span class="stat-lbl">7 Dias</span>
+                <strong id="claude-week-tok" class="stat-num">0</strong>
+                <small id="claude-week-msg" class="muted-xs">0 msgs</small>
+              </div>
+              <div class="stat-box">
+                <span class="stat-lbl">Total Local</span>
+                <strong id="claude-all-tok" class="stat-num">0</strong>
+                <small id="claude-all-sess" class="muted-xs">0 sessões</small>
+              </div>
+            </div>
+            <div id="claude-breakdown" class="token-pills"></div>
+            <div id="claude-models" class="model-list"></div>
+          </article>
+
+          <!-- Gemini Card -->
+          <article class="usage-card gemini-card">
+            <div class="usage-card-top">
+              <div class="provider-badge gemini"><i data-lucide="sparkles"></i> Gemini / Antigravity</div>
+              <span id="gemini-cost" class="cost-badge">~$0.00 est.</span>
+            </div>
+            <div class="stat-trio">
+              <div class="stat-box">
+                <span class="stat-lbl">Hoje</span>
+                <strong id="gemini-today-tok" class="stat-num">0</strong>
+                <small id="gemini-today-msg" class="muted-xs">0 msgs</small>
+              </div>
+              <div class="stat-box">
+                <span class="stat-lbl">7 Dias</span>
+                <strong id="gemini-week-tok" class="stat-num">0</strong>
+                <small id="gemini-week-msg" class="muted-xs">0 msgs</small>
+              </div>
+              <div class="stat-box">
+                <span class="stat-lbl">Total Local</span>
+                <strong id="gemini-all-tok" class="stat-num">0</strong>
+                <small id="gemini-all-sess" class="muted-xs">0 sessões</small>
+              </div>
+            </div>
+            <div id="gemini-breakdown" class="token-pills"></div>
+            <div id="gemini-models" class="model-list"></div>
+          </article>
+        </div>
+
+        <!-- 14-Day Chart + Recent Sessions -->
+        <div class="usage-bottom-grid">
+          <article class="panel-card">
+            <div class="panel-header">
+              <h3>Atividade dos Últimos 14 Dias (Tokens)</h3>
+              <div class="legend">
+                <span class="legend-item"><i class="dot claude"></i> Claude</span>
+                <span class="legend-item"><i class="dot gemini"></i> Gemini</span>
+              </div>
+            </div>
+            <div id="daily-chart" class="daily-chart"></div>
+          </article>
+
+          <article class="panel-card">
+            <div class="panel-header">
+              <h3>Sessões Recentes</h3>
+              <span class="muted-xs">Claude Code &amp; Antigravity</span>
+            </div>
+            <div id="recent-sessions" class="sessions-list"></div>
+          </article>
+        </div>
+      </section>
+
+      <!-- VIEW 3: VISUAL EDITOR -->
+      <section id="view-editor" class="view">
+        <header class="view-header">
+          <div>
+            <h2>Editor do Deck</h2>
+            <p class="muted-sm">Personalize páginas, atalhos, scripts e cores direto do tablet.</p>
+          </div>
+          <div class="header-actions">
+            <button id="btn-add-page" class="ghost-btn"><i data-lucide="plus"></i> Página</button>
+            <button id="btn-add-button" class="accent-btn"><i data-lucide="plus"></i> Novo Botão</button>
+            <button id="btn-save-deck" class="save-btn"><i data-lucide="save"></i> Salvar Alterações</button>
+          </div>
+        </header>
+
+        <div class="editor-layout">
+          <div class="editor-left">
+            <div class="panel-card">
+              <div class="panel-header">
+                <h3>Páginas</h3>
+              </div>
+              <div id="editor-page-list" class="editor-page-list"></div>
+
+              <div class="grid-settings" id="editor-page-settings">
+                <label>Nome
+                  <input id="ed-page-name" type="text" />
+                </label>
+                <label>Ícone (Lucide)
+                  <input id="ed-page-icon" type="text" maxlength="32" placeholder="layout-grid" />
+                </label>
+                <label>Colunas
+                  <input id="ed-page-cols" type="number" min="2" max="8" />
+                </label>
+                <label>Linhas
+                  <input id="ed-page-rows" type="number" min="1" max="6" />
+                </label>
+                <button id="btn-delete-page" class="danger-btn"><i data-lucide="trash-2"></i> Excluir Página</button>
+              </div>
+            </div>
+
+            <div class="panel-card">
+              <div class="panel-header">
+                <h3>Botões da Página</h3>
+              </div>
+              <div id="editor-button-list" class="editor-button-list"></div>
+            </div>
+          </div>
+
+          <div class="editor-right panel-card">
+            <div class="panel-header">
+              <h3 id="ed-form-title">Selecione um botão</h3>
+              <button id="btn-test-action" class="ghost-btn"><i data-lucide="play"></i> Testar Ação</button>
+            </div>
+            <form id="editor-button-form" class="editor-form">
+              <div class="form-row-2">
+                <label>Rótulo
+                  <input id="ed-btn-label" type="text" required />
+                </label>
+                <label>Subtítulo
+                  <input id="ed-btn-sub" type="text" placeholder="Opcional" />
+                </label>
+              </div>
+
+              <div class="form-row-2">
+                <label>Ícone (nome Lucide)
+                  <input id="ed-btn-icon" type="text" maxlength="32" placeholder="zap, terminal, lock..." />
+                </label>
+                <label>Cor de destaque
+                  <div class="color-row">
+                    <input id="ed-btn-color" type="color" value="#2563eb" />
+                    <div class="color-swatches" id="color-swatches"></div>
+                  </div>
+                </label>
+              </div>
+
+              <div class="icon-quick" id="icon-quick"></div>
+
+              <div class="form-row-2">
+                <label>ColSpan
+                  <input id="ed-btn-colspan" type="number" min="1" max="4" value="1" />
+                </label>
+                <label>RowSpan
+                  <input id="ed-btn-rowspan" type="number" min="1" max="3" value="1" />
+                </label>
+              </div>
+
+              <label>Tipo de Ação
+                <select id="ed-btn-type">
+                  <option value="hotkey">Atalho de Teclado (hotkey)</option>
+                  <option value="app">Abrir Programa (app)</option>
+                  <option value="url">Abrir Site (url)</option>
+                  <option value="script">Script PowerShell (script)</option>
+                  <option value="media">Controle de Mídia / Volume (media)</option>
+                  <option value="system">Comando do Windows (system)</option>
+                  <option value="text">Digitar Texto / Snippet (text)</option>
+                  <option value="page">Ir para Página (page)</option>
+                </select>
+              </label>
+
+              <label>Alvo / Comando
+                <input id="ed-btn-target" type="text" placeholder="Ex: WIN+SHIFT+S, powershell.exe, https://..." />
+              </label>
+
+              <div id="action-presets" class="action-presets"></div>
+
+              <div class="form-row-2">
+                <label>Argumentos (opcional)
+                  <input id="ed-btn-args" type="text" placeholder="Ex: -NoExit -Command claude" />
+                </label>
+                <label>Pasta de trabalho (opcional)
+                  <input id="ed-btn-cwd" type="text" placeholder="Ex: C:\Users\leona" />
+                </label>
+              </div>
+
+              <label class="checkbox-row">
+                <input id="ed-btn-hidden" type="checkbox" checked />
+                <span>Executar script em segundo plano (sem abrir janela)</span>
+              </label>
+
+              <div class="form-actions">
+                <button type="button" id="btn-move-left" class="ghost-btn"><i data-lucide="chevron-left"></i> Mover</button>
+                <button type="button" id="btn-move-right" class="ghost-btn">Mover <i data-lucide="chevron-right"></i></button>
+                <button type="button" id="btn-delete-button" class="danger-btn"><i data-lucide="trash-2"></i> Remover Botão</button>
+              </div>
+            </form>
+          </div>
+        </div>
+      </section>
+
+      <!-- VIEW 4: CONNECTION & TABLET SETUP -->
+      <section id="view-connect" class="view">
+        <header class="view-header">
+          <div>
+            <h2>Conexão no Galaxy Tab A7</h2>
+            <p class="muted-sm">Acesse pelo navegador do tablet na mesma rede Wi-Fi do PC.</p>
+          </div>
+        </header>
+
+        <div class="connect-grid">
+          <article class="panel-card">
+            <h3>Endereços na Rede Local (LAN)</h3>
+            <p class="muted-sm">Abra um destes endereços no Chrome ou Samsung Internet do seu Galaxy Tab A7:</p>
+            <div id="lan-url-list" class="lan-url-list"></div>
+          </article>
+
+          <article class="panel-card">
+            <h3>1. Baixar / Instalar como App (PWA)</h3>
+            <p id="pwa-status-text" class="muted-sm">Verificando suporte PWA neste navegador...</p>
+            <div class="pwa-actions-row">
+              <button id="btn-install-pwa-conn" class="accent-btn hidden"><i data-lucide="download"></i> Instalar TabDeck Agora</button>
+            </div>
+            <div id="pwa-http-tip" class="pwa-tip-box hidden">
+              <strong>Dica para Chrome no Galaxy Tab A7 (HTTP local):</strong>
+              <p class="muted-xs">O Chrome Android exige "origem segura" para liberar o botão <em>Instalar aplicativo</em> em IPs LAN (<code>http://192.168...</code>). Para ativar em 10 segundos:</p>
+              <ol class="setup-steps">
+                <li>No Chrome do tablet, abra: <code>chrome://flags/#unsafely-treat-insecure-origin-as-secure</code></li>
+                <li>Mude para <strong>Enabled</strong> e cole a URL LAN acima (ex: <code>http://192.168.0.177:5077</code>).</li>
+                <li>Toque em <strong>Relaunch</strong> e depois em <strong>Instalar TabDeck</strong>.</li>
+              </ol>
+            </div>
+            <ol class="setup-steps">
+              <li>Ou no <strong>Samsung Internet / Chrome</strong>, toque no menu <strong>⋮</strong> &rarr; <strong>Adicionar à tela inicial</strong>.</li>
+            </ol>
+          </article>
+
+          <article class="panel-card">
+            <h3>2. Liberar Porta no Firewall do Windows (se necessário)</h3>
+            <p class="muted-sm">Se o tablet não conseguir abrir a URL pelo IP, execute este comando no PowerShell como Administrador no PC:</p>
+            <pre id="fw-cmd" class="code-box">New-NetFirewallRule -DisplayName "TabDeck Server" -Direction Inbound -Protocol TCP -LocalPort 5077 -Action Allow</pre>
+            <button id="btn-copy-fw" class="ghost-btn"><i data-lucide="copy"></i> Copiar Comando</button>
+          </article>
+
+          <article class="panel-card">
+            <h3>3. PIN de Segurança (Opcional)</h3>
+            <p class="muted-sm">Para exigir um PIN de acesso na rede Wi-Fi, edite <code>Security:Pin</code> no arquivo <code>appsettings.json</code> e reinicie o servidor.</p>
+          </article>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- PIN Modal -->
+  <div id="pin-modal" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <h3 class="icon-label"><i data-lucide="lock"></i> TabDeck Protegido</h3>
+      <p class="muted-sm">Digite o PIN configurado no servidor:</p>
+      <input id="pin-input" type="password" inputmode="numeric" placeholder="PIN" />
+      <button id="pin-submit" class="accent-btn">Entrar</button>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="toast hidden"></div>
+
+  <script src="/lib/lucide.min.js"></script>
+  <script src="/js/signalr-lite.js"></script>
+  <script src="/js/app.js"></script>
+</body>
+</html>
