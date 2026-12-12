@@ -96,18 +96,19 @@
     return `${Math.floor(diffSec / 86400)}d atrás`;
   }
 
+  function switchView(view) {
+    document.querySelectorAll(".nav-btn").forEach((b) => b.classList.toggle("active", b.dataset.view === view));
+    document.querySelectorAll(".view").forEach((v) => v.classList.toggle("active", v.id === `view-${view}`));
+    if (view === "editor") renderEditor();
+  }
+
   // Navigation
   document.querySelectorAll(".nav-btn").forEach((btn) => {
-    btn.addEventListener("click", () => {
-      const view = btn.dataset.view;
-      document.querySelectorAll(".nav-btn").forEach((b) => b.classList.toggle("active", b === btn));
-      document.querySelectorAll(".view").forEach((v) => v.classList.toggle("active", v.id === `view-${view}`));
-      if (view === "editor") renderEditor();
-    });
+    btn.addEventListener("click", () => switchView(btn.dataset.view));
   });
 
   // Fullscreen for Galaxy Tab A7 browser
-  $("btn-fullscreen").addEventListener("click", async () => {
+  async function toggleFullscreen() {
     try {
       if (!document.fullscreenElement) {
         await document.documentElement.requestFullscreen();
@@ -115,43 +116,55 @@
         await document.exitFullscreen();
       }
     } catch {
-      showToast("Use 'Adicionar à tela inicial' no Chrome para tela cheia nativa.", true);
+      showToast("Use 'Adicionar à tela inicial' no menu do navegador para tela cheia.", true);
     }
-  });
+  }
+
+  $("btn-fullscreen")?.addEventListener("click", toggleFullscreen);
+  $("btn-fullscreen-top")?.addEventListener("click", toggleFullscreen);
 
   // PWA Service Worker & Install Prompt
   function updatePwaUi() {
     const isStandalone = window.matchMedia("(display-mode: standalone)").matches || window.navigator.standalone === true;
-    const installBtns = [$("btn-install-pwa"), $("btn-install-pwa-conn")].filter(Boolean);
+    const installBtns = [$("btn-install-pwa"), $("btn-install-pwa-top"), $("btn-install-pwa-conn")].filter(Boolean);
     const statusEl = $("pwa-status-text");
     const httpTipEl = $("pwa-http-tip");
 
     if (isStandalone) {
       installBtns.forEach((b) => b.classList.add("hidden"));
+      $("btn-fullscreen")?.classList.add("hidden");
+      $("btn-fullscreen-top")?.classList.add("hidden");
       if (statusEl) statusEl.textContent = "TabDeck já está instalado como PWA em tela cheia.";
       if (httpTipEl) httpTipEl.classList.add("hidden");
       return;
     }
 
+    // Keep sidebar & top install buttons visible so user always has 1-tap access
+    [$("btn-install-pwa"), $("btn-install-pwa-top")].filter(Boolean).forEach((b) => b.classList.remove("hidden"));
+
     if (!window.isSecureContext) {
-      installBtns.forEach((b) => b.classList.add("hidden"));
-      if (statusEl) statusEl.textContent = "Acesso via HTTP na LAN detectado. Veja a dica abaixo para ativar a instalação PWA no Chrome Android.";
+      $("btn-install-pwa-conn")?.classList.add("hidden");
+      if (statusEl) statusEl.textContent = "Acesso via HTTP na LAN detectado. Veja a dica abaixo para ativar a instalação PWA no Chrome Android ou use Adicionar à tela inicial no Samsung Internet.";
       if (httpTipEl) httpTipEl.classList.remove("hidden");
       return;
     }
 
     if (httpTipEl) httpTipEl.classList.add("hidden");
     if (state.deferredInstallPrompt) {
-      installBtns.forEach((b) => b.classList.remove("hidden"));
+      $("btn-install-pwa-conn")?.classList.remove("hidden");
       if (statusEl) statusEl.textContent = "Pronto para baixar e instalar como aplicativo no dispositivo.";
     } else {
-      installBtns.forEach((b) => b.classList.add("hidden"));
+      $("btn-install-pwa-conn")?.classList.add("hidden");
       if (statusEl) statusEl.textContent = "Service Worker ativo. Use o botão Instalar do navegador (barra de endereço ou menu).";
     }
   }
 
   async function triggerPwaInstall() {
-    if (!state.deferredInstallPrompt) return;
+    if (!state.deferredInstallPrompt) {
+      switchView("connect");
+      showToast("Siga os passos na aba Conexão para instalar no Chrome ou Samsung Internet.", true);
+      return;
+    }
     state.deferredInstallPrompt.prompt();
     const choice = await state.deferredInstallPrompt.userChoice;
     if (choice && choice.outcome === "accepted") {
@@ -162,6 +175,7 @@
   }
 
   $("btn-install-pwa")?.addEventListener("click", triggerPwaInstall);
+  $("btn-install-pwa-top")?.addEventListener("click", triggerPwaInstall);
   $("btn-install-pwa-conn")?.addEventListener("click", triggerPwaInstall);
 
   window.addEventListener("beforeinstallprompt", (e) => {
@@ -282,8 +296,9 @@
     const page = state.deck.pages.find((p) => p.id === state.activePageId);
     const grid = $("deck-grid");
     grid.innerHTML = "";
-    grid.style.gridTemplateColumns = `repeat(${page.columns || 5}, minmax(0, 1fr))`;
-    grid.style.gridAutoRows = `minmax(96px, 1fr)`;
+    const cols = window.innerWidth <= 680 ? Math.min(page.columns || 5, 3) : (page.columns || 5);
+    grid.style.gridTemplateColumns = `repeat(${cols}, minmax(0, 1fr))`;
+    grid.style.gridAutoRows = `minmax(78px, 1fr)`;
 
     page.buttons.forEach((btn) => {
       const tile = document.createElement("button");
@@ -793,6 +808,11 @@
 
   refreshIcons();
   initEditorPickers();
+  let resizeTimer = null;
+  window.addEventListener("resize", () => {
+    clearTimeout(resizeTimer);
+    resizeTimer = setTimeout(() => renderDeck(), 120);
+  });
   bootstrap()
     .then((ok) => {
       if (ok) hub.start();

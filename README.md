@@ -12,7 +12,7 @@ Stream Deck web em **C# (ASP.NET Core + SignalR)** feito para rodar no Windows e
 
 ## Como executar
 
-1. Execute [start-tabdeck.bat](file:///C:/Users/leona/TabDeck/start-tabdeck.bat) ou rode no terminal:
+1. Execute [start-tabdeck.bat](file:///C:/Users/leona/TabDeck/start-tabdeck.bat) (ou [start-tabdeck-hidden.vbs](file:///C:/Users/leona/TabDeck/start-tabdeck-hidden.vbs) para iniciar em segundo plano) ou rode no terminal:
    ```powershell
    cd C:\Users\leona\TabDeck
    dotnet run

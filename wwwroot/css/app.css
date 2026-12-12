@@ -33,20 +33,23 @@ html, body {
 
 .app-shell {
   display: grid;
-  grid-template-columns: 280px 1fr;
+  grid-template-columns: 268px minmax(0, 1fr);
   height: 100vh;
+  height: 100dvh;
   width: 100vw;
+  overflow: hidden;
 }
 
 /* Control Rail */
 .control-rail {
   background: linear-gradient(180deg, #111827 0%, #0d1322 100%);
   border-right: 1px solid var(--border);
-  padding: 14px;
+  padding: 10px 12px;
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 8px;
   overflow-y: auto;
+  min-height: 0;
 }
 
 .brand-row {
@@ -111,15 +114,15 @@ html, body {
   background: var(--surface);
   color: var(--muted);
   border-radius: 12px;
-  padding: 10px 8px;
-  font-size: 0.85rem;
+  padding: 8px 6px;
+  font-size: 0.8rem;
   font-weight: 600;
   cursor: pointer;
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 6px;
-  min-height: 44px;
+  gap: 5px;
+  min-height: 40px;
   transition: transform 0.1s ease, background 0.15s ease, color 0.15s ease;
 }
 
@@ -135,10 +138,10 @@ html, body {
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: var(--radius);
-  padding: 12px;
+  padding: 10px;
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 7px;
 }
 
 .rail-card-header {
@@ -287,12 +290,22 @@ html, body {
 
 .rail-footer {
   margin-top: auto;
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
   gap: 8px;
 }
 
-.rail-footer button { width: 100%; }
+.rail-footer button {
+  width: 100%;
+  padding: 8px 10px;
+  font-size: 0.8rem;
+}
+
+.compact-btn {
+  min-height: 36px !important;
+  padding: 6px 10px !important;
+  font-size: 0.8rem !important;
+}
 
 .pwa-actions-row {
   display: flex;
@@ -314,15 +327,18 @@ html, body {
 .workspace {
   position: relative;
   height: 100vh;
+  height: 100dvh;
+  min-height: 0;
   overflow-y: auto;
-  padding: 16px 18px;
+  -webkit-overflow-scrolling: touch;
+  padding: 12px 16px max(22px, env(safe-area-inset-bottom));
 }
 
 .view {
   display: none;
   flex-direction: column;
-  gap: 14px;
-  height: 100%;
+  gap: 12px;
+  min-height: 100%;
 }
 
 .view.active { display: flex; }
@@ -397,8 +413,9 @@ html, body {
 .deck-grid {
   flex: 1;
   display: grid;
-  gap: 12px;
-  min-height: 360px;
+  gap: 10px;
+  min-height: 0;
+  padding-bottom: 8px;
 }
 
 .deck-tile {
@@ -967,31 +984,49 @@ input[type="color"] {
 /* Portrait tablet / smaller screen layout */
 @media (max-width: 960px) {
   .app-shell {
-    grid-template-columns: 1fr;
-    grid-template-rows: auto 1fr;
+    display: flex;
+    flex-direction: column;
+    height: 100vh;
+    height: 100dvh;
+    overflow: hidden;
   }
 
   .control-rail {
+    flex: 0 0 auto;
     border-right: none;
     border-bottom: 1px solid var(--border);
     flex-direction: row;
     flex-wrap: wrap;
     align-items: center;
-    padding: 10px 12px;
+    padding: 8px 10px;
+    gap: 8px;
+    max-height: 44dvh;
+    overflow-y: auto;
+  }
+
+  .brand-row {
+    width: 100%;
   }
 
   .nav-tabs {
-    grid-template-columns: repeat(4, auto);
+    width: 100%;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 
   .audio-card, .telemetry-card {
-    flex: 1 1 260px;
+    flex: 1 1 240px;
+  }
+
+  .rail-footer {
+    width: 100%;
+    margin-top: 0;
   }
 
   .workspace {
     height: auto;
     min-height: 0;
-    flex: 1;
+    flex: 1 1 auto;
+    padding: 12px 12px max(24px, env(safe-area-inset-bottom));
   }
 
   .usage-cards-grid,
@@ -999,5 +1034,11 @@ input[type="color"] {
   .editor-layout,
   .connect-grid {
     grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 680px) {
+  .telemetry-card {
+    display: none;
   }
 }
