@@ -23,6 +23,14 @@ Stream Deck web em **C# (ASP.NET Core + SignalR)** feito para rodar no Windows e
    ```
 3. No **Galaxy Tab A7**, abra o Chrome/Samsung Internet e acesse o endereço exibido no terminal (por exemplo `http://192.168.0.177:5077`), depois toque em **⋮ -> Adicionar à tela inicial** para usar em tela cheia como app.
 
+## Apoie o projeto
+
+Se o TabDeck foi útil para você, considere um café:
+
+[![Buy Me a Coffee](https://img.shields.io/badge/Buy%20Me%20a%20Coffee-biasolileonardo-orange?logo=buy-me-a-coffee)](https://buymeacoffee.com/biasolileonardo)
+
+---
+
 ## Configuração opcional
 
 Em `appsettings.json`:
